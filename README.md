@@ -7,6 +7,8 @@ An individual project for Plaksha University's Agentic Software Engineering cour
 - [SPEC.md](SPEC.md) — product and design specification, workflow, response contracts and acceptance criteria.
 - [AGENTS.md](AGENTS.md) — engineering context and instructions for coding agents.
 - [Audit trail](docs/audit-trail.md) — dated decisions, development and verification record.
+- [Case data](src/data/jon-snow.json) — structured version of the supplied charge sheet.
+- [Agent profiles](src/data/profiles.json) — the four advocates and three judges based on the supplied course assets.
 
 ## Milestones
 
@@ -17,6 +19,39 @@ An individual project for Plaksha University's Agentic Software Engineering cour
 
 ## Current status
 
-Checkpoint foundation. Product requirements and agent context are documented. Application implementation, automated verification, live provider testing and deployment follow in subsequent development turns. Setup and run instructions will be added as the executable application is built.
+The checkpoint foundation is committed and a first web application implementation is underway. The current application includes the supplied case, a responsive interface, isolated two-stage agent orchestration, structured response validation and run persistence. Local development can store runs on disk. Hosted deployments require the configured Supabase database.
+
+## Run locally
+
+Use Node.js 20.9 or newer with npm. In the repository directory:
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+```
+
+Open `.env.local` and enter your OpenRouter API key and the ID of a model available to the account that supports JSON-mode output. Keep `.env.local` private. For a local run, leave the Supabase fields blank to use the ignored `.tribunal-runs` storage directory.
+
+```powershell
+npm run dev
+```
+
+Visit `http://localhost:3000` and convene the tribunal. Each run has a shareable result URL with an opaque ID. Reopening a completed run reads its stored data. An unconfigured provider produces a visible failed run.
+
+## Verification
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+```
+
+The tests use deterministic responses to exercise independent agent inputs, both stages, conflicting verdicts, invalid response handling, and distinct concurrent runs. Real model quality and evidence grounding require separate review with configured provider credentials.
+
+## Hosted storage and deployment
+
+Create a Supabase project and execute [supabase/schema.sql](supabase/schema.sql) in its SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as server-side environment variables. Row level security leaves the table inaccessible to the anonymous browser role. The server accesses it with the service role.
+
+Link the repository to Vercel and configure the four variables from `.env.example` for the deployment. Deployment and a successful live provider run remain final milestone work. The API executes the independent agent calls on the server, so provider credentials stay outside the browser and repository.
 
 The original case asset pack and Session 4 slides are in the parent coursework folder.

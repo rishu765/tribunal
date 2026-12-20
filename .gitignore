@@ -11,3 +11,5 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+.tribunal-runs/
+next-env.d.ts
