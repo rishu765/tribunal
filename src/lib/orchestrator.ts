@@ -12,6 +12,7 @@ import type {
   ChargeSheet,
   Profile,
   Run,
+  TribunalVersion,
 } from "./contracts";
 
 export type Argument = {
@@ -19,7 +20,7 @@ export type Argument = {
   name: string;
   argument: AdvocateOutput;
 };
-export type ModelRequest = { agent: Profile; system: string; user: string };
+export type ModelRequest = { agent: Profile; system: string; user: string; model?: string };
 export type ModelCall = (request: ModelRequest) => Promise<unknown>;
 export type SaveRun = (run: Run) => Promise<void>;
 
@@ -50,22 +51,31 @@ export function modelRequest(
   return { agent, system, user };
 }
 
-export function createRun(charge: ChargeSheet, model: string): Run {
+export function createRun(
+  charge: ChargeSheet, model: string, version: TribunalVersion = 1,
+  assignedModels: Record<string, string> = {},
+): Run {
+  const models = profiles.map(({ id }) => version === 1 ? model.trim() : assignedModels[id]?.trim());
+  if (version === 2 && (models.some((value) => !value) || new Set(models).size !== 7)) {
+    throw new Error("Version 2 requires seven distinct configured model IDs.");
+  }
   const now = new Date().toISOString();
   return {
     id: randomUUID(),
     status: "queued",
     charge,
     model,
+    version,
     createdAt: now,
     updatedAt: now,
-    agents: profiles.map(({ id, name, role, side, lens, version }) => ({
+    agents: profiles.map(({ id, name, role, side, lens, version }, index) => ({
       id,
       name,
       role,
       side,
       lens,
       profileVersion: version,
+      model: models[index],
       status: "queued",
     })),
   };
@@ -118,7 +128,8 @@ export async function executeTribunal(
     });
     try {
       const response = await call(
-        modelRequest(profile, initial.charge, argumentsForJudge),
+        { ...modelRequest(profile, initial.charge, argumentsForJudge),
+          model: initial.agents.find((agent) => agent.id === profile.id)?.model ?? initial.model },
       );
       const result =
         profile.role === "advocate"

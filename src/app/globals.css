@@ -129,6 +129,17 @@ h1 {
   line-height: 1.08;
   margin-bottom: 14px;
 }
+.version-options {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 20px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.version-options legend { padding: 0 4px; font-weight: 700; }
+.version-options label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.model-label { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .case-question {
   font-size: 17px;
   max-width: 760px;

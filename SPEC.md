@@ -13,7 +13,11 @@ The first supported case is TRB-JS-001, Jon Snow's intentional killing of Daener
 | Milestone | Deadline | Required material |
 |---|---|---|
 | Checkpoint | 22 December 2026, 12:00 | Specification, context file, and Git repository with initial commits |
-| Final | 24 December 2026, 23:59 | Public repository containing the audit trail and a deployed application |
+| Final | Tuesday, 29 December 2026, 23:55 | Public repository containing the audit trail and a deployed application with both Tribunal versions |
+
+### Instructor clarification — two versions
+
+Both versions must be available in the same web application and repository. In Version 1, all seven participants use the same configured LLM. In Version 2, each participant uses a different configured LLM, with seven distinct model IDs and no substitution or fallback to a shared model. Both versions use the identical charge sheet, seven profiles, prompts, workflow, validation, response formats, and independent verdict presentation. The user selects the version before convening; each saved run records its version and per-participant model assignment. Missing or duplicate Version 2 model assignments yield a clear configuration error. Legacy saved runs are interpreted as Version 1. Verify both versions independently and inspect recorded model assignments in successful live runs.
 
 ## 2. Case and evidence requirements
 
@@ -147,6 +151,7 @@ Keep prompts versioned in the repository. Log identifiers, timings, model config
 | D4 | Show three separate verdicts side by side | Run a fixture with conflicting verdicts; verify A, B and C identities and all reasoning remain visible, without an aggregate result. Inspect desktop and mobile layout. |
 | D5 | Failed run is displayed as failure | Simulate provider/validation failures and missing records; confirm an incomplete state is visible, missing verdict remains unavailable, and fresh run works. An advocate failure prevents judging. |
 | D6 | Public repository with audit trail and deployed app | Visit the public repository and deployed URL, inspect checkpoint files and audit entries, and complete an end-to-end live case run. |
+| D7 | Both model configurations | Execute both versions using identical case and prompt inputs; verify one shared model in Version 1 and seven distinct models in Version 2. Verify invalid Version 2 assignments are rejected and each run retains its version and assignments. |
 
 Additional verification covers retrieving saved runs, keeping concurrent runs isolated, and checking that secrets are absent from committed files. Record commands, actual observations, any nonpassing checks and corrective work in the audit trail. The software and deployment acceptance checks are scheduled for implementation and final submission.
 

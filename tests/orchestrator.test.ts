@@ -35,6 +35,29 @@ const judgment = {
   doubt: "Whether an alternative would work.",
 } as const;
 
+test("both versions use identical prompts and route the required model assignments", async () => {
+  const assignments = Object.fromEntries(profiles.map((profile, index) => [profile.id, `provider/model-${index}`]));
+  const requests: ModelRequest[][] = [];
+  for (const version of [1, 2] as const) {
+    const calls: ModelRequest[] = [];
+    const result = await executeTribunal(createRun(chargeSheet, "shared/model", version, assignments), async (request) => {
+      calls.push(request);
+      return request.agent.role === "advocate" ? advocate : judgment;
+    }, async () => {});
+    assert.equal(result.status, "succeeded");
+    assert.equal(result.version, version);
+    assert.equal(new Set(calls.map((call) => call.model)).size, version === 1 ? 1 : 7);
+    for (const call of calls) assert.equal(call.model, version === 1 ? "shared/model" : assignments[call.agent.id]);
+    requests.push(calls);
+  }
+  assert.deepEqual(requests[0].map(({ model, ...request }) => request), requests[1].map(({ model, ...request }) => request));
+});
+
+test("version 2 rejects missing or duplicate model IDs", () => {
+  assert.throws(() => createRun(chargeSheet, "", 2), /seven distinct/);
+  assert.throws(() => createRun(chargeSheet, "", 2, Object.fromEntries(profiles.map(({ id }) => [id, "same/model"]))), /seven distinct/);
+});
+
 test("case assets contain the seven separate profiles and full agreed record", () => {
   assert.equal(chargeSheet.facts.length, 8);
   assert.equal(chargeSheet.openQuestions.length, 6);

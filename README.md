@@ -15,7 +15,7 @@ An individual project for Plaksha University's Agentic Software Engineering cour
 | Deadline | Deliverable |
 |---|---|
 | 22 December 2026, 12:00 | Specification, context file, repository with first commits |
-| 24 December 2026, 23:59 | Public repository and deployed application |
+| Tuesday, 29 December 2026, 23:55 | Public repository and deployed application containing both Tribunal versions |
 
 ## Current status
 
@@ -31,6 +31,8 @@ Copy-Item .env.example .env.local
 ```
 
 Open `.env.local` and enter your OpenRouter API key and the ID of a model available to the account that supports JSON-mode output. Keep `.env.local` private. For a local run, leave the Supabase fields blank to use the ignored `.tribunal-runs` storage directory.
+
+For Version 1, set `OPENROUTER_MODEL` to the shared model ID. For Version 2, populate the seven participant-specific `OPENROUTER_MODEL_*` variables listed in `.env.example` with seven distinct JSON-capable model IDs. The case page provides a version selector, and stored runs identify both the version and each participant's model. Both versions use the same case, prompts, orchestration, validation and presentation.
 
 ```powershell
 npm run dev
@@ -52,6 +54,6 @@ The tests use deterministic responses to exercise independent agent inputs, both
 
 Create a Supabase project and execute [supabase/schema.sql](supabase/schema.sql) in its SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as server-side environment variables. Row level security leaves the table inaccessible to the anonymous browser role. The server accesses it with the service role.
 
-Link the repository to Vercel and configure the four variables from `.env.example` for the deployment. Deployment and a successful live provider run remain final milestone work. The API executes the independent agent calls on the server, so provider credentials stay outside the browser and repository.
+Link the repository to Vercel and configure the variables from `.env.example` for the deployment. Deployment and successful live provider runs of both versions remain final milestone work. The API executes the independent agent calls on the server, so provider credentials stay outside the browser and repository.
 
 The original case asset pack and Session 4 slides are in the parent coursework folder.

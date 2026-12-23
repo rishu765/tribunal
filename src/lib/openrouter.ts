@@ -1,10 +1,14 @@
 import type { ModelCall } from "./orchestrator";
 
 export function openRouterCall(model: string): ModelCall {
-  return async ({ system, user }) => {
+  return async ({ system, user, model: assignedModel }) => {
+    const selectedModel = assignedModel ?? model;
     const key = process.env.OPENROUTER_API_KEY;
-    if (!key || !model)
+    if (!key || !selectedModel)
       throw new Error("OpenRouter is not configured on the server.");
+    if (selectedModel === "openrouter/free" || selectedModel === "openrouter/auto") {
+      throw new Error("Choose a fixed LLM ID rather than an automatic model router.");
+    }
     let response: Response;
     try {
       response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -14,7 +18,7 @@ export function openRouterCall(model: string): ModelCall {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model,
+          model: selectedModel,
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },

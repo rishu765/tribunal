@@ -7,6 +7,7 @@ import type {
   ChargeSheet,
   JudgeOutput,
   Run,
+  TribunalVersion,
 } from "@/lib/contracts";
 
 const statusLabels = {
@@ -158,6 +159,7 @@ function AdvocateCard({ agent }: { agent: AgentResult }) {
 
 export default function Tribunal({ charge }: { charge: ChargeSheet }) {
   const [run, setRun] = useState<Run | null>(null);
+  const [version, setVersion] = useState<TribunalVersion>(1);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -229,7 +231,7 @@ export default function Tribunal({ charge }: { charge: ChargeSheet }) {
       const response = await fetch("/api/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ caseId: charge.id }),
+        body: JSON.stringify({ caseId: charge.id, version }),
       });
       const created = await response.json();
       if (!response.ok)
@@ -349,6 +351,11 @@ export default function Tribunal({ charge }: { charge: ChargeSheet }) {
                     Four advocates examine both sides. Three judges deliberate
                     independently, each applying a different ethical framework.
                   </p>
+                  <fieldset className="version-options" disabled={submitting}>
+                    <legend>Tribunal version</legend>
+                    <label><input type="radio" name="version" checked={version === 1} onChange={() => setVersion(1)} /> Version 1 · One shared LLM</label>
+                    <label><input type="radio" name="version" checked={version === 2} onChange={() => setVersion(2)} /> Version 2 · Seven distinct LLMs</label>
+                  </fieldset>
                   <div className="role-group">
                     <span className="side defense">Defense</span>
                     <p>
@@ -395,7 +402,7 @@ export default function Tribunal({ charge }: { charge: ChargeSheet }) {
             <section className="run-panel panel" aria-live="polite">
               <div className="run-heading">
                 <div>
-                  <span className="eyebrow">Tribunal run</span>
+                  <span className="eyebrow">Tribunal · Version {run.version ?? 1}</span>
                   <h2>{statusLabels[run.status]}</h2>
                   <p className="run-id">{run.id}</p>
                 </div>
@@ -421,6 +428,7 @@ export default function Tribunal({ charge }: { charge: ChargeSheet }) {
                 {run.agents.map((agent) => (
                   <div key={agent.id} className="agent-tile">
                     <strong>{agent.name.split(" — ")[0]}</strong>
+                    <span className="model-label">{agent.model || run.model || "Model unconfigured"}</span>
                     <span className={`agent-status ${agent.status}`}>
                       {agentLabels[agent.status]}
                     </span>

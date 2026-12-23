@@ -25,6 +25,7 @@ Follow the actual assignment and latest user instructions. If a necessary change
 ## Invariants for every agent call
 
 - Four advocates execute independently on the identical submitted charge sheet. Each receives its own profile and cannot see any other advocate output.
+- Version 1 uses one shared LLM across all seven participants. Version 2 uses seven distinct configured LLMs, with each assignment persisted per run. Both versions share all other behavior and must be accessible in the same app and repository.
 - Start judging only when all four advocate responses are structurally valid. Each of the three judges receives the same charge sheet, all four arguments and its own judge profile.
 - Judges must never receive other judges' verdicts or reasoning. Never aggregate the verdicts.
 - The two permitted verdict values are `JUSTIFIED` and `NOT JUSTIFIED`. Validate all required structured fields, argument counts, reason counts and the advocate closing word limit of 120.
@@ -46,6 +47,24 @@ Do not mark a check as passed until it has actually run successfully. A live mod
 ## Delivery timeline
 
 - Checkpoint — 22 December 2026 at 12:00. Specification, this context file and first commits.
-- Final — 24 December 2026 at 23:59. Public repository with audit trail and deployed application satisfying all six Definition of Done checks.
+- Final — Tuesday, 29 December 2026 at 23:55. Public repository with audit trail and deployed application satisfying D1–D7, including both versions.
 
 When implementation begins, keep `README.md` current with reproducible local setup, testing and deployment instructions. Record the final deployed URL and end-to-end validation outcome before submission.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

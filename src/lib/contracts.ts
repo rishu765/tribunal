@@ -91,6 +91,8 @@ export type AgentStatus =
   | "failed"
   | "unavailable";
 
+export type TribunalVersion = 1 | 2;
+
 export type AgentResult = {
   id: string;
   name: string;
@@ -98,6 +100,7 @@ export type AgentResult = {
   side: Profile["side"];
   lens: string;
   profileVersion: string;
+  model?: string;
   status: AgentStatus;
   startedAt?: string;
   endedAt?: string;
@@ -110,6 +113,7 @@ export type Run = {
   status: RunStatus;
   charge: ChargeSheet;
   model: string;
+  version?: TribunalVersion;
   createdAt: string;
   updatedAt: string;
   deadline?: string;
