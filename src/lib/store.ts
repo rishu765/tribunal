@@ -10,12 +10,17 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Run } from "./contracts";
 import { failRun } from "./orchestrator";
+import { productionBudget } from "./production-models";
 
 const directory = join(process.cwd(), ".tribunal-runs");
 const idPattern =
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export const validRunId = (id: string) => idPattern.test(id);
 const file = (id: string) => join(directory, `${id}.json`);
+const slotPrefix = "00000000-0000-4000-8000-00000000";
+const paidSlots = Array.from({ length: productionBudget.runSlots }, (_, i) =>
+  `${slotPrefix}${i.toString(16).padStart(4, "0")}`,
+);
 
 function database() {
   const url = process.env.SUPABASE_URL;
@@ -27,11 +32,12 @@ function database() {
   return null;
 }
 
-async function supabase(
+async function supabase<T = { record: Run }>(
   query: string,
   method = "GET",
   body?: unknown,
-): Promise<{ record: Run }[]> {
+  prefer = "return=representation",
+): Promise<T[]> {
   const db = database();
   if (!db) throw new Error("Database is not configured.");
   const response = await fetch(`${db.url}${query}`, {
@@ -40,7 +46,7 @@ async function supabase(
       apikey: db.key,
       Authorization: `Bearer ${db.key}`,
       "Content-Type": "application/json",
-      Prefer: "return=representation",
+      Prefer: prefer,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
@@ -59,7 +65,7 @@ async function writeLocal(run: Run) {
 }
 
 async function readRaw(id: string): Promise<Run | null> {
-  if (!validRunId(id)) return null;
+  if (!validRunId(id) || id.startsWith(slotPrefix)) return null;
   if (database())
     return (await supabase(`?id=eq.${id}&select=record`))[0]?.record ?? null;
   try {
@@ -68,6 +74,20 @@ async function readRaw(id: string): Promise<Run | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+}
+
+export async function reservePaidRun(runId: string): Promise<boolean> {
+  const occupied = new Set((await supabase<{ id: string }>(
+    `?id=in.(${paidSlots.join(",")})&select=id`,
+  )).map(({ id }) => id));
+  for (const id of paidSlots) {
+    if (occupied.has(id)) continue;
+    const reserved = await supabase<{ id: string }>("?on_conflict=id&select=id", "POST", {
+      id, status: "succeeded", record: { purpose: "paid-model-budget", runId },
+    }, "resolution=ignore-duplicates,return=representation");
+    if (reserved.length === 1) return true;
+  }
+  return false;
 }
 
 export async function persistNewRun(run: Run) {

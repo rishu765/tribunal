@@ -1,5 +1,5 @@
 import type { ModelCall } from "./orchestrator";
-import { promptOnlyJsonModels } from "./production-models";
+import { productionBudget, promptOnlyJsonModels } from "./production-models";
 import { setTimeout as delay } from "node:timers/promises";
 
 const reasoningEffort = new Map([
@@ -27,6 +27,10 @@ export function openRouterCall(model: string): ModelCall {
     }
     const signal = AbortSignal.timeout(105_000);
     const effort = reasoningEffort.get(selectedModel);
+    const limited = process.env.VERCEL_ENV === "production";
+    if (limited && Buffer.byteLength(system + user, "utf8") > productionBudget.maxPromptBytes) {
+      throw new Error("The model prompt exceeds the production request limit.");
+    }
     let payload: { choices?: { message?: { content?: unknown } }[] };
     try {
       const request = () => fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -44,7 +48,8 @@ export function openRouterCall(model: string): ModelCall {
           ...(promptOnlyJsonModels.has(selectedModel) ? {} : { response_format: { type: "json_object" } }),
           ...(effort ? { reasoning: { effort } } : {}),
           temperature: 0.4,
-          max_tokens: 5000,
+          max_tokens: productionBudget.maxOutputTokens,
+          ...(limited ? { provider: { max_price: productionBudget.maxPrice } } : {}),
         }),
         signal,
       });

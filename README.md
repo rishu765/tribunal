@@ -32,7 +32,7 @@ Copy-Item .env.example .env.local
 
 Open `.env.local` and enter your OpenRouter API key and the ID of a model available to the account that supports JSON-mode output. Keep `.env.local` private. For a local run, leave the Supabase fields blank to use the ignored `.tribunal-runs` storage directory.
 
-For Version 1, set `OPENROUTER_MODEL` to the shared model ID. For Version 2, populate the seven participant-specific `OPENROUTER_MODEL_*` variables listed in `.env.example` with seven distinct JSON-capable model IDs. The case page provides a version selector, and stored runs identify both the version and each participant's model. Both versions use the same case, prompts, orchestration, validation and presentation.
+For local and preview Version 1 runs, set `OPENROUTER_MODEL` to the shared model ID. For Version 2, populate the seven participant-specific `OPENROUTER_MODEL_*` variables listed in `.env.example` with distinct model IDs. Vercel production uses the fixed model assignments and paid-run budget in [production-models.ts](src/lib/production-models.ts). The case page provides a version selector, and stored runs identify both the version and each participant's model. Both versions use the same case, prompts, orchestration, validation and presentation.
 
 ```powershell
 npm run dev

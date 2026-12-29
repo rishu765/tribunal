@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { executeTribunal, failRun } from "@/lib/orchestrator";
 import { openRouterCall } from "@/lib/openrouter";
-import { claimRun, getRun, saveRun } from "@/lib/store";
+import { claimRun, getRun, reservePaidRun, saveRun } from "@/lib/store";
 
 export const maxDuration = 240;
 
@@ -20,6 +20,13 @@ export async function POST(
       );
     }
     try {
+      if (process.env.VERCEL_ENV === "production" &&
+          run.agents.some(({ model }) => model && !model.endsWith(":free")) &&
+          !(await reservePaidRun(run.id))) {
+        const failed = failRun(run, "The production model budget has been reached.");
+        await saveRun(failed);
+        return NextResponse.json(failed);
+      }
       return NextResponse.json(
         await executeTribunal(run, openRouterCall(run.model), saveRun),
       );
