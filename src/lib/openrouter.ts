@@ -1,4 +1,5 @@
 import type { ModelCall } from "./orchestrator";
+import { advocateSchema, judgeSchema } from "./contracts";
 import { productionBudget, promptOnlyJsonModels } from "./production-models";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -7,6 +8,8 @@ const reasoningEffort = new Map([
   ["prime-intellect/intellect-4:free", "low"],
   ["z-ai/glm-5.3:free", "low"],
   ["nvidia/nemotron-3-ultra-550b-a55b:free", "none"],
+  ["deepseek/deepseek-v4.1-flash", "none"],
+  ["tencent/hy4.1-flash", "none"],
 ]);
 
 function retryDelay(response: Response) {
@@ -17,7 +20,7 @@ function retryDelay(response: Response) {
 }
 
 export function openRouterCall(model: string): ModelCall {
-  return async ({ system, user, model: assignedModel }) => {
+  return async ({ agent, system, user, model: assignedModel }) => {
     const selectedModel = assignedModel ?? model;
     const key = process.env.OPENROUTER_API_KEY?.trim();
     if (!key || !selectedModel)
@@ -31,9 +34,10 @@ export function openRouterCall(model: string): ModelCall {
     if (limited && Buffer.byteLength(system + user, "utf8") > productionBudget.maxPromptBytes) {
       throw new Error("The model prompt exceeds the production request limit.");
     }
-    let payload: { choices?: { message?: { content?: unknown } }[] };
+    const schema = agent.role === "advocate" ? advocateSchema : judgeSchema;
+    const reasoning = selectedModel === "qwen/qwen3.7-flash" ? { enabled: false } : effort ? { effort } : undefined;
     try {
-      const request = () => fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const request = (temperature: number) => fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${key}`,
@@ -46,42 +50,46 @@ export function openRouterCall(model: string): ModelCall {
             { role: "user", content: user },
           ],
           ...(promptOnlyJsonModels.has(selectedModel) ? {} : { response_format: { type: "json_object" } }),
-          ...(effort ? { reasoning: { effort } } : {}),
-          temperature: 0.4,
+          ...(reasoning ? { reasoning } : {}),
+          temperature,
           max_tokens: productionBudget.maxOutputTokens,
           ...(limited ? { provider: { max_price: productionBudget.maxPrice } } : {}),
         }),
         signal,
       });
-      let response = await request();
-      if ([429, 502, 503, 504].includes(response.status)) {
-        const wait = retryDelay(response);
-        const detail = await response.json().catch(() => undefined);
-        const message = String(detail?.error?.message ?? "");
-        if (/free-models-per-day|daily (?:rate|request|usage) limit/i.test(message)) {
-          throw new Error("OpenRouter's daily free-model request limit was reached.");
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await request(attempt === 0 ? 0.4 : 0);
+        if (!response.ok) {
+          if (attempt === 0 && [429, 502, 503, 504].includes(response.status)) {
+            const wait = retryDelay(response);
+            const detail = await response.json().catch(() => undefined);
+            const message = String(detail?.error?.message ?? "");
+            if (/free-models-per-day|daily (?:rate|request|usage) limit/i.test(message)) {
+              throw new Error("OpenRouter's daily free-model request limit was reached.");
+            }
+            if (Number.isFinite(wait) && wait <= 25_000) {
+              await delay(Math.max(wait, 2_000) + Math.random() * 2_000, undefined, { signal });
+              continue;
+            }
+          }
+          throw new Error(`The model provider returned HTTP ${response.status}.`);
         }
-        if (Number.isFinite(wait) && wait <= 25_000) {
-          await delay(Math.max(wait, 2_000) + Math.random() * 2_000, undefined, { signal });
-          response = await request();
+        const payload = await response.json();
+        const content = payload.choices?.[0]?.message?.content;
+        if (typeof content === "string" && content.trim()) {
+          const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(content.trim());
+          let decoded: unknown;
+          try { decoded = JSON.parse(fenced?.[1] ?? content); } catch { /* Try once more. */ }
+          const validated = schema.safeParse(decoded);
+          if (validated.success) return validated.data;
         }
       }
-      if (!response.ok) throw new Error(`The model provider returned HTTP ${response.status}.`);
-      payload = await response.json();
     } catch (error) {
       if (error instanceof Error && /^The model provider returned HTTP |^OpenRouter's daily/.test(error.message)) throw error;
       throw new Error(
         "The model provider could not be reached or the request timed out.",
       );
     }
-    const content = payload.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || !content.trim())
-      throw new Error("The model provider returned no response.");
-    try {
-      const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(content.trim());
-      return JSON.parse(fenced?.[1] ?? content);
-    } catch {
-      throw new Error("The model returned invalid JSON.");
-    }
+    throw new Error("The model did not return a valid structured response after two attempts.");
   };
 }

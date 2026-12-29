@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { productionModels } from "../src/lib/production-models";
+import { productionBudget, productionModels } from "../src/lib/production-models";
 import { test } from "node:test";
 
 test("production assigns seven distinct fixed models", () => {
@@ -8,6 +8,13 @@ test("production assigns seven distinct fixed models", () => {
   for (const model of [productionModels.shared, ...Object.values(productionModels.participants)]) {
     assert.match(model, /^(?!openrouter\/|~)[^/]+\/[^/]+$/);
   }
+});
+
+test("the production reservation limit stays below the approved token budget", () => {
+  const { maxPromptBytes, maxOutputTokens, maxPrice, runSlots } = productionBudget;
+  const costPerAttempt = (maxPromptBytes * maxPrice.prompt + maxOutputTokens * maxPrice.completion) / 1_000_000;
+  assert.equal(maxPrice.request, 0);
+  assert(runSlots * 7 * 2 * costPerAttempt <= 5);
 });
 import {
   advocateSchema,
