@@ -54,10 +54,13 @@ The tests use deterministic responses to exercise independent agent inputs, both
 
 **Production application:** [tribunal-sand.vercel.app](https://tribunal-sand.vercel.app/)
 
-The repository is connected to Vercel and both versions are deployed. Supabase persistence is configured, with a production run successfully saved and retrieved. Live model execution is pending OpenRouter credentials and model assignments.
+Both versions are deployed and verified with live model responses stored in Supabase. Each example below contains four advocate submissions and three separate judgments.
+
+- [Completed Version 1 run · one shared model](https://tribunal-sand.vercel.app/?run=fa8cfefe-1c51-44bf-b06e-9ea575e61700)
+- [Completed Version 2 run · seven distinct models](https://tribunal-sand.vercel.app/?run=dfac08c2-d092-4b9e-a607-60c68828c48b)
 
 Create a Supabase project and execute [supabase/schema.sql](supabase/schema.sql) in its SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as server-side environment variables. Row level security leaves the table inaccessible to the anonymous browser role. The server accesses it with the service role.
 
-To reproduce the deployment, link the repository to Vercel and configure the variables from `.env.example`. Successful live provider runs of both versions remain final milestone work. The API executes the independent agent calls on the server, so provider credentials stay outside the browser and repository.
+To reproduce the deployment, link the repository to Vercel and configure the variables from `.env.example`. The API executes the independent agent calls on the server, so provider credentials stay outside the browser and repository.
 
 The original case asset pack and Session 4 slides are in the parent coursework folder.
