@@ -51,3 +51,9 @@ Record each development turn when the work occurs. Include its date, intent, req
 **Verification.** The Supabase query confirmed that row-level security is enabled, the service role can read, insert and update runs, and the anonymous role cannot read the table. Vercel reported the deployment ready. The production home page displayed the canonical charge sheet and both version selectors. Submitting Version 1 created a persisted run and correctly displayed four failed advocates and three unavailable judges because OpenRouter was unconfigured. Refreshing the run URL retrieved the same persisted state, including three unavailable judgments. Selecting Version 2 without model assignments returned its explicit seven-model configuration error. No fabricated verdict was presented.
 
 **Remaining.** Configure a valid OpenRouter key and fixed model IDs, verify actual outputs for both versions, and complete the final acceptance review. Deadline remains 29 December 2026 at 23:55.
+
+## OpenRouter production configuration and acceptance testing
+
+Configured fixed free-tier chat models in the production environment. Version 1 assigns `google/gemma-4-31b-it:free` to all roles. Version 2 assigns `google/gemma-4-26b-a4b-it:free`, `recursive/flint-v1.1:free`, `particle-ai/particle-1:free`, and `nvidia/nemotron-3.5-super-vl:free` to the four advocates in order. It assigns `prime-intellect/intellect-4:free`, `z-ai/glm-5.3:free`, and `google/gemma-4-31b-it:free` to Judges A, B and C respectively.
+
+The first production tests confirmed one shared model in Version 1 and seven distinct assignments in Version 2. OpenRouter returned HTTP 401 for all eight advocate requests. Both runs reported the failure and left all three judgments unavailable. The student replaced the production secret directly in Vercel. A fresh production build is required to pick up the replacement before retesting.
