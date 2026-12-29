@@ -5,7 +5,7 @@ export const productionModels = {
     jon: "google/gemma-4-31b-it",
     tyrion: "deepseek/deepseek-v4.1-flash",
     daenerys: "tencent/hy4.1-flash",
-    "grey-worm": "nvidia/nemotron-3.5-lightning",
+    "grey-worm": "qwen/qwen4-35b-a3b",
     "judge-a": "qwen/qwen3.7-flash",
     "judge-b": "xiaomi/mimo-v2.6-flash",
     "judge-c": "upstage/solar-mini-4-5",

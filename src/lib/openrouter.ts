@@ -35,7 +35,7 @@ export function openRouterCall(model: string): ModelCall {
       throw new Error("The model prompt exceeds the production request limit.");
     }
     const schema = agent.role === "advocate" ? advocateSchema : judgeSchema;
-    const reasoning = selectedModel === "qwen/qwen3.7-flash" ? { enabled: false } : effort ? { effort } : undefined;
+    const reasoning = selectedModel.startsWith("qwen/") ? { enabled: false } : effort ? { effort } : undefined;
     try {
       const request = (temperature: number) => fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
