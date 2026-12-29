@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { chargeSheet, profiles } from "@/lib/contracts";
 import { createRun } from "@/lib/orchestrator";
 import { persistNewRun } from "@/lib/store";
+import { productionModels } from "@/lib/production-models";
 
 export async function POST(request: Request) {
   let body;
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
   if (version !== 1 && version !== 2) {
     return NextResponse.json({ error: "Choose Tribunal version 1 or 2." }, { status: 400 });
   }
-  const assignedModels = Object.fromEntries(profiles.map(({ id }) => [
+  const production = process.env.VERCEL_ENV === "production";
+  const assignedModels = production ? productionModels.participants : Object.fromEntries(profiles.map(({ id }) => [
     id, process.env[`OPENROUTER_MODEL_${id.toUpperCase().replace(/-/g, "_")}`] ?? "",
   ]));
   if (version === 2 && (Object.values(assignedModels).some((model) => !model.trim()) ||
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const run = createRun(
       chargeSheet,
-      process.env.OPENROUTER_MODEL?.trim() || "",
+      production ? productionModels.shared : process.env.OPENROUTER_MODEL?.trim() || "",
       version,
       assignedModels,
     );

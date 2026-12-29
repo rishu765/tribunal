@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
+import { productionModels } from "../src/lib/production-models";
 import { test } from "node:test";
+
+test("production assigns seven distinct fixed free-tier models", () => {
+  assert.deepEqual(Object.keys(productionModels.participants).sort(), profiles.map(({ id }) => id).sort());
+  assert.equal(new Set(Object.values(productionModels.participants)).size, 7);
+  for (const model of [productionModels.shared, ...Object.values(productionModels.participants)]) {
+    assert.match(model, /^[^~]+\/[^/]+:free$/);
+  }
+});
 import {
   advocateSchema,
   chargeSheet,
